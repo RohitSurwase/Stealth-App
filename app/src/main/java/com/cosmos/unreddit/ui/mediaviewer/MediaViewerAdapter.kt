@@ -37,8 +37,8 @@ class MediaViewerAdapter(
     private val hasAudio: (Boolean) -> Unit,
     private val onRetry: () -> Unit,
     private val onRedlibChallenge: (String) -> Unit,
-    private val onImageOrientationChanged: (Int, Boolean) -> Unit,
-    private val onVideoOrientationChanged: (Int, Boolean) -> Unit,
+    private val onImageOrientationChanged: (Int, Boolean?) -> Unit,
+    private val onVideoOrientationChanged: (Int, Boolean?) -> Unit,
     okHttpClient: OkHttpClient
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
@@ -171,7 +171,11 @@ class MediaViewerAdapter(
                         if (drawable.intrinsicWidth > 0 && drawable.intrinsicHeight > 0) {
                             onImageOrientationChanged(
                                 bindingAdapterPosition,
-                                drawable.intrinsicWidth > drawable.intrinsicHeight
+                                when {
+                                    drawable.intrinsicWidth > drawable.intrinsicHeight -> true
+                                    drawable.intrinsicWidth < drawable.intrinsicHeight -> false
+                                    else -> null
+                                }
                             )
                         }
                     }
@@ -264,7 +268,14 @@ class MediaViewerAdapter(
                     } else {
                         aspectRatio
                     }
-                    onVideoOrientationChanged(bindingAdapterPosition, displayRatio > 1f)
+                    onVideoOrientationChanged(
+                        bindingAdapterPosition,
+                        when {
+                            displayRatio > 1f -> true
+                            displayRatio < 1f -> false
+                            else -> null
+                        }
+                    )
                 }
             })
 

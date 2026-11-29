@@ -65,7 +65,7 @@ class MediaViewerFragment : FullscreenBottomSheetFragment() {
     private var originalRequestedOrientation: Int? = null
     private var autoRotateImageEnabled: Boolean = false
     private var autoRotateVideoEnabled: Boolean = true
-    private val mediaLandscapeByPage: MutableMap<Int, Boolean> = mutableMapOf()
+    private val mediaLandscapeByPage: MutableMap<Int, Boolean?> = mutableMapOf()
 
     private lateinit var mediaAdapter: MediaViewerAdapter
     private lateinit var thumbnailAdapter: MediaViewerThumbnailAdapter
@@ -244,7 +244,7 @@ class MediaViewerFragment : FullscreenBottomSheetFragment() {
                 )
             },
             onImageOrientationChanged = ::setMediaOrientation,
-            onVideoOrientationChanged = ::setVideoOrientation,
+            onVideoOrientationChanged = ::setMediaOrientation,
             okHttpClient = teditOkHttpClient
         )
 
@@ -462,7 +462,7 @@ class MediaViewerFragment : FullscreenBottomSheetFragment() {
         }
     }
 
-    private fun setMediaOrientation(position: Int, isLandscape: Boolean) {
+    private fun setMediaOrientation(position: Int, isLandscape: Boolean?) {
         if (position == RecyclerView.NO_POSITION) return
         mediaLandscapeByPage[position] = isLandscape
         if (position == binding.viewPager.currentItem) {
@@ -470,19 +470,16 @@ class MediaViewerFragment : FullscreenBottomSheetFragment() {
         }
     }
 
-    private fun setVideoOrientation(position: Int, isLandscape: Boolean) {
-        setMediaOrientation(position, isLandscape)
-    }
-
     private fun updateMediaOrientation() {
         val hostActivity = activity ?: return
         val currentPosition = binding.viewPager.currentItem
+        val isLandscape = mediaLandscapeByPage[currentPosition]
         val autoRotateEnabled = when (mediaAdapter.getItem(currentPosition)?.type) {
             GalleryMedia.Type.IMAGE -> autoRotateImageEnabled
             GalleryMedia.Type.VIDEO -> autoRotateVideoEnabled
             else -> false
         }
-        if (autoRotateEnabled && mediaLandscapeByPage[currentPosition] == true) {
+        if (autoRotateEnabled && mediaAdapter.itemCount == 1 && isLandscape == true) {
             if (originalRequestedOrientation == null) {
                 originalRequestedOrientation = hostActivity.requestedOrientation
             }
@@ -492,13 +489,10 @@ class MediaViewerFragment : FullscreenBottomSheetFragment() {
         }
     }
 
-    private fun restoreRequestedOrientation(
-        hostActivity: android.app.Activity = requireActivity()
-    ) {
-        originalRequestedOrientation?.let {
-            hostActivity.requestedOrientation = it
-            originalRequestedOrientation = null
-        }
+    private fun restoreRequestedOrientation(hostActivity: android.app.Activity = requireActivity()) {
+        val requestedOrientation = originalRequestedOrientation ?: return
+        hostActivity.requestedOrientation = requestedOrientation
+        originalRequestedOrientation = null
     }
 
     override fun onSaveInstanceState(outState: Bundle) {
