@@ -1,5 +1,6 @@
 package com.cosmos.unreddit
 
+import android.content.res.Configuration
 import android.os.Bundle
 import android.view.Gravity
 import android.view.ViewGroup
@@ -23,7 +24,6 @@ import com.cosmos.unreddit.databinding.ActivityMainBinding
 import com.cosmos.unreddit.ui.policydisclaimer.PolicyDisclaimerDialogFragment
 import com.cosmos.unreddit.ui.postlist.PostListFragment
 import com.cosmos.unreddit.util.HideBottomViewBehavior
-import com.cosmos.unreddit.util.extension.clearWindowInsetsListener
 import com.cosmos.unreddit.util.extension.currentNavigationFragment
 import com.cosmos.unreddit.util.extension.isPast
 import com.cosmos.unreddit.util.extension.launchRepeat
@@ -92,6 +92,11 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
         }
     }
 
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        ViewCompat.requestApplyInsets(binding.root)
+    }
+
     private fun initNavigation() {
         val navHostFragment = supportFragmentManager.findFragmentById(R.id.fragment_container)
                 as NavHostFragment
@@ -121,8 +126,6 @@ class MainActivity : AppCompatActivity(), NavController.OnDestinationChangedList
                     bottomMargin = insets.bottom +
                             resources.getDimension(R.dimen.bottom_navigation_margin).toInt()
                 }
-
-                clearWindowInsetsListener()
             }
 
             windowInsets

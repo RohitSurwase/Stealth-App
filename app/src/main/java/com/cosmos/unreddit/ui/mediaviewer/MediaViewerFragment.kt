@@ -34,7 +34,6 @@ import com.cosmos.unreddit.databinding.FragmentMediaViewerBinding
 import com.cosmos.unreddit.ui.common.FullscreenBottomSheetFragment
 import com.cosmos.unreddit.ui.redditsource.RedlibVerificationActivity
 import com.cosmos.unreddit.util.extension.betterSmoothScrollToPosition
-import com.cosmos.unreddit.util.extension.clearWindowInsetsListener
 import com.cosmos.unreddit.util.extension.getRecyclerView
 import com.cosmos.unreddit.util.extension.isPermissionGranted
 import com.cosmos.unreddit.util.extension.launchRepeat
@@ -144,27 +143,32 @@ class MediaViewerFragment : FullscreenBottomSheetFragment() {
     }
 
     private fun applyInsets() {
-        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { rootView, windowInsets ->
-            windowInsets.displayCutout?.let { cutout ->
-                binding.run {
-                    infoRetry.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                        topMargin += cutout.safeInsetTop
-                    }
+        val infoRetryTopMargin =
+            (binding.infoRetry.layoutParams as ViewGroup.MarginLayoutParams).topMargin
+        val controlsTopMargin =
+            (binding.controls.layoutParams as ViewGroup.MarginLayoutParams).topMargin
+        val pageCounterTopMargin =
+            (binding.pageCounter.layoutParams as ViewGroup.MarginLayoutParams).topMargin
 
-                    controls.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                        topMargin += cutout.safeInsetTop
-                    }
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, windowInsets ->
+            val cutoutTop = windowInsets.displayCutout?.safeInsetTop ?: 0
+            binding.run {
+                infoRetry.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                    topMargin = infoRetryTopMargin + cutoutTop
+                }
 
-                    pageCounter.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                        topMargin += cutout.safeInsetTop
-                    }
+                controls.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                    topMargin = controlsTopMargin + cutoutTop
+                }
+
+                pageCounter.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                    topMargin = pageCounterTopMargin + cutoutTop
                 }
             }
 
-            rootView.clearWindowInsetsListener()
-
             windowInsets
         }
+        ViewCompat.requestApplyInsets(binding.root)
     }
 
     private fun bindViewModel() {
@@ -321,6 +325,7 @@ class MediaViewerFragment : FullscreenBottomSheetFragment() {
             isPermissionGranted(Manifest.permission.WRITE_EXTERNAL_STORAGE) -> {
                 downloadMedia()
             }
+
             shouldShowRequestPermissionRationale(Manifest.permission.WRITE_EXTERNAL_STORAGE) -> {
                 Snackbar.make(
                     binding.root,
@@ -331,6 +336,7 @@ class MediaViewerFragment : FullscreenBottomSheetFragment() {
                         .launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
                 }.show()
             }
+
             else -> {
                 requestStoragePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
             }

@@ -19,6 +19,7 @@
         <activity
             android:name=".MainActivity"
             android:theme="@style/AppTheme.Launcher"
+            android:configChanges="orientation|screenSize|smallestScreenSize"
             android:exported="true">
             <nav-graph android:value="@navigation/navigation_graph"/>
             <intent-filter>

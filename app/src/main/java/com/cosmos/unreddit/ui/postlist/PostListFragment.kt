@@ -38,7 +38,6 @@ import com.cosmos.unreddit.util.extension.applyWindowInsets
 import com.cosmos.unreddit.util.extension.betterSmoothScrollToPosition
 import com.cosmos.unreddit.util.extension.clearNavigationListener
 import com.cosmos.unreddit.util.extension.clearSortingListener
-import com.cosmos.unreddit.util.extension.clearWindowInsetsListener
 import com.cosmos.unreddit.util.extension.getFloatValue
 import com.cosmos.unreddit.util.extension.launchRepeat
 import com.cosmos.unreddit.util.extension.onRefreshFromNetwork
@@ -128,7 +127,7 @@ class PostListFragment : BaseFragment(), PullToRefreshLayout.OnRefreshListener {
     }
 
     override fun applyInsets(view: View) {
-        ViewCompat.setOnApplyWindowInsetsListener(view) { rootView, windowInsets ->
+        ViewCompat.setOnApplyWindowInsetsListener(view) { _, windowInsets ->
             val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
 
             binding.appBar.root.updateLayoutParams<AppBarLayout.LayoutParams> {
@@ -143,8 +142,6 @@ class PostListFragment : BaseFragment(), PullToRefreshLayout.OnRefreshListener {
                     paddingBottom
                 )
             }
-
-            rootView.clearWindowInsetsListener()
 
             windowInsets
         }
@@ -204,7 +201,7 @@ class PostListFragment : BaseFragment(), PullToRefreshLayout.OnRefreshListener {
                 }
             }
 
-            launch { 
+            launch {
                 viewModel.lastRefresh.collect {
                     val time = getString(R.string.last_refresh, DateUtil.getLocalizedTime(it))
                     (binding.pullRefresh.refreshView as? PullToRefreshView)?.setLastRefresh(time)
