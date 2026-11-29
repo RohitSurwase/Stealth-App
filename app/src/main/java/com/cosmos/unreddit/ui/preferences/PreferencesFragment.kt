@@ -53,6 +53,7 @@ class PreferencesFragment : PreferenceFragmentCompat() {
     private var showNsfwPreference: SwitchPreferenceCompat? = null
     private var showNsfwPreviewPreference: SwitchPreferenceCompat? = null
     private var showSpoilerPreviewPreference: SwitchPreferenceCompat? = null
+    private var autoRotateImagePreference: SwitchPreferenceCompat? = null
     private var autoRotateVideoPreference: SwitchPreferenceCompat? = null
     private var backupPreference: Preference? = null
     private var sourcePreference: Preference? = null
@@ -152,6 +153,15 @@ class PreferencesFragment : PreferenceFragmentCompat() {
         )?.apply {
             setOnPreferenceChangeListener { _, newValue ->
                 viewModel.setShowSpoilerPreview(newValue as Boolean)
+                true
+            }
+        }
+
+        autoRotateImagePreference = findPreference<SwitchPreferenceCompat>(
+            MediaPreferences.PreferencesKeys.AUTO_ROTATE_IMAGE.name
+        )?.apply {
+            setOnPreferenceChangeListener { _, newValue ->
+                viewModel.setAutoRotateImage(newValue as Boolean)
                 true
             }
         }
@@ -318,6 +328,12 @@ class PreferencesFragment : PreferenceFragmentCompat() {
             launch {
                 viewModel.showSpoilerPreview.collect { showSpoilerPreview ->
                     showSpoilerPreviewPreference?.isChecked = showSpoilerPreview
+                }
+            }
+
+            launch {
+                viewModel.autoRotateImage.collect { autoRotateImage ->
+                    autoRotateImagePreference?.isChecked = autoRotateImage
                 }
             }
 

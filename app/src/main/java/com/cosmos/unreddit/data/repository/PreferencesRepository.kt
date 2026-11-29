@@ -205,6 +205,20 @@ class PreferencesRepository @Inject constructor(
         preferencesDatastore.setValue(MediaPreferences.PreferencesKeys.MUTE_VIDEO, muteVideo)
     }
 
+    fun getAutoRotateImage(defaultValue: Boolean = false): Flow<Boolean> {
+        return preferencesDatastore.getValue(
+            MediaPreferences.PreferencesKeys.AUTO_ROTATE_IMAGE,
+            defaultValue
+        )
+    }
+
+    suspend fun setAutoRotateImage(autoRotateImage: Boolean) {
+        preferencesDatastore.setValue(
+            MediaPreferences.PreferencesKeys.AUTO_ROTATE_IMAGE,
+            autoRotateImage
+        )
+    }
+
     fun getAutoRotateVideo(defaultValue: Boolean = true): Flow<Boolean> {
         return preferencesDatastore.getValue(
             MediaPreferences.PreferencesKeys.AUTO_ROTATE_VIDEO,

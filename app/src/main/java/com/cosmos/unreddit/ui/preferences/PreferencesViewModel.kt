@@ -33,6 +33,8 @@ class PreferencesViewModel @Inject constructor(
 
     val showSpoilerPreview: Flow<Boolean> = preferencesRepository.getShowSpoilerPreview()
 
+    val autoRotateImage: Flow<Boolean> = preferencesRepository.getAutoRotateImage()
+
     val autoRotateVideo: Flow<Boolean> = preferencesRepository.getAutoRotateVideo()
 
     val customUserAgent: SharedFlow<String> = preferencesRepository.getCustomUserAgent()
@@ -104,6 +106,12 @@ class PreferencesViewModel @Inject constructor(
     fun setShowSpoilerPreview(showSpoilerPreview: Boolean) {
         viewModelScope.launch {
             preferencesRepository.setShowSpoilerPreview(showSpoilerPreview)
+        }
+    }
+
+    fun setAutoRotateImage(autoRotateImage: Boolean) {
+        viewModelScope.launch {
+            preferencesRepository.setAutoRotateImage(autoRotateImage)
         }
     }
 

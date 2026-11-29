@@ -38,6 +38,12 @@
             app:persistent="false"/>
 
         <SwitchPreferenceCompat
+            app:key="auto_rotate_image"
+            app:title="@string/preference_auto_rotate_image"
+            app:summary="@string/preference_auto_rotate_image_summary"
+            app:persistent="false"/>
+
+        <SwitchPreferenceCompat
             app:key="auto_rotate_video"
             app:title="@string/preference_auto_rotate_video"
             app:summary="@string/preference_auto_rotate_video_summary"

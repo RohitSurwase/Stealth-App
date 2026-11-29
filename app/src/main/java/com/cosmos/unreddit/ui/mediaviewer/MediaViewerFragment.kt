@@ -63,8 +63,9 @@ class MediaViewerFragment : FullscreenBottomSheetFragment() {
     private var isLegacyNavigation: Boolean = false
 
     private var originalRequestedOrientation: Int? = null
+    private var autoRotateImageEnabled: Boolean = false
     private var autoRotateVideoEnabled: Boolean = true
-    private var currentVideoIsLandscape: Boolean? = null
+    private val mediaLandscapeByPage: MutableMap<Int, Boolean> = mutableMapOf()
 
     private lateinit var mediaAdapter: MediaViewerAdapter
     private lateinit var thumbnailAdapter: MediaViewerThumbnailAdapter
@@ -195,9 +196,16 @@ class MediaViewerFragment : FullscreenBottomSheetFragment() {
             }
 
             launch {
+                viewerViewModel.isAutoRotateImage.collect { enabled ->
+                    autoRotateImageEnabled = enabled
+                    updateMediaOrientation()
+                }
+            }
+
+            launch {
                 viewerViewModel.isAutoRotateVideo.collect { enabled ->
                     autoRotateVideoEnabled = enabled
-                    updateVideoOrientation()
+                    updateMediaOrientation()
                 }
             }
         }
@@ -235,6 +243,7 @@ class MediaViewerFragment : FullscreenBottomSheetFragment() {
                     RedlibVerificationActivity.intent(requireContext(), instance)
                 )
             },
+            onImageOrientationChanged = ::setMediaOrientation,
             onVideoOrientationChanged = ::setVideoOrientation,
             okHttpClient = teditOkHttpClient
         )
@@ -252,6 +261,7 @@ class MediaViewerFragment : FullscreenBottomSheetFragment() {
                 override fun onPageSelected(position: Int) {
                     super.onPageSelected(position)
                     viewerViewModel.setSelectedPage(position)
+                    updateMediaOrientation()
                 }
             })
         }
@@ -292,7 +302,9 @@ class MediaViewerFragment : FullscreenBottomSheetFragment() {
             thumbnailAdapter.submitData(media)
             binding.textPageCount.text = media.size.toString()
         }
+        mediaLandscapeByPage.clear()
         mediaAdapter.submitData(media)
+        updateMediaOrientation()
     }
 
     private fun muteAudio(shouldMute: Boolean) {
@@ -450,14 +462,27 @@ class MediaViewerFragment : FullscreenBottomSheetFragment() {
         }
     }
 
-    private fun setVideoOrientation(isLandscape: Boolean) {
-        currentVideoIsLandscape = isLandscape
-        updateVideoOrientation()
+    private fun setMediaOrientation(position: Int, isLandscape: Boolean) {
+        if (position == RecyclerView.NO_POSITION) return
+        mediaLandscapeByPage[position] = isLandscape
+        if (position == binding.viewPager.currentItem) {
+            updateMediaOrientation()
+        }
     }
 
-    private fun updateVideoOrientation() {
+    private fun setVideoOrientation(position: Int, isLandscape: Boolean) {
+        setMediaOrientation(position, isLandscape)
+    }
+
+    private fun updateMediaOrientation() {
         val hostActivity = activity ?: return
-        if (autoRotateVideoEnabled && currentVideoIsLandscape == true) {
+        val currentPosition = binding.viewPager.currentItem
+        val autoRotateEnabled = when (mediaAdapter.getItem(currentPosition)?.type) {
+            GalleryMedia.Type.IMAGE -> autoRotateImageEnabled
+            GalleryMedia.Type.VIDEO -> autoRotateVideoEnabled
+            else -> false
+        }
+        if (autoRotateEnabled && mediaLandscapeByPage[currentPosition] == true) {
             if (originalRequestedOrientation == null) {
                 originalRequestedOrientation = hostActivity.requestedOrientation
             }
