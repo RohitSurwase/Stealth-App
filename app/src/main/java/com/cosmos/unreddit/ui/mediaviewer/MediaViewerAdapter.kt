@@ -18,9 +18,9 @@ import com.cosmos.unreddit.databinding.ItemVideoBinding
 import com.cosmos.unreddit.util.ExoPlayerHelper
 import com.cosmos.unreddit.util.LinkUtil
 import com.cosmos.unreddit.util.extension.asBoolean
+import com.google.android.exoplayer2.ExoPlayer
 import com.google.android.exoplayer2.PlaybackException
 import com.google.android.exoplayer2.Player
-import com.google.android.exoplayer2.SimpleExoPlayer
 import com.google.android.exoplayer2.Tracks
 import com.google.android.exoplayer2.source.MergingMediaSource
 import com.google.android.exoplayer2.upstream.HttpDataSource
@@ -231,7 +231,7 @@ class MediaViewerAdapter(
                 exoPlayerHelper.setRequestProperties(requestProperties)
             }
 
-            val player = SimpleExoPlayer.Builder(binding.video.context)
+            val player = ExoPlayer.Builder(binding.video.context)
                 .setMediaSourceFactory(factory)
                 .build()
 
@@ -316,7 +316,7 @@ class MediaViewerAdapter(
         }
 
         fun muteAudio(shouldMute: Boolean) {
-            (binding.video.player as? SimpleExoPlayer)?.volume = if (shouldMute) 0F else 1F
+            (binding.video.player as? ExoPlayer)?.volume = if (shouldMute) 0F else 1F
         }
 
         private fun hasAudio(tracks: Tracks): Boolean {

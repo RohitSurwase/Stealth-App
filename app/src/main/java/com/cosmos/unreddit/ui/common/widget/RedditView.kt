@@ -18,9 +18,9 @@ import com.cosmos.unreddit.data.model.RedditText
 import com.cosmos.unreddit.util.ClickableMovementMethod
 import com.cosmos.unreddit.util.extension.load
 import coil.size.Scale
+import com.google.android.exoplayer2.ExoPlayer
 import com.google.android.exoplayer2.MediaItem
 import com.google.android.exoplayer2.Player
-import com.google.android.exoplayer2.SimpleExoPlayer
 import com.google.android.exoplayer2.ui.AspectRatioFrameLayout
 import com.google.android.exoplayer2.ui.PlayerView
 import com.google.android.exoplayer2.video.VideoSize
@@ -236,7 +236,7 @@ class RedditView @JvmOverloads constructor(
             isFocusable = false
         }
 
-        private var player: SimpleExoPlayer? = null
+        private var player: ExoPlayer? = null
 
         var aspectRatio: Float? = initialAspectRatio
             set(value) {
@@ -295,7 +295,7 @@ class RedditView @JvmOverloads constructor(
         private fun startPlayback() {
             if (player != null) return
 
-            val videoPlayer = SimpleExoPlayer.Builder(context).build().apply {
+            val videoPlayer = ExoPlayer.Builder(context).build().apply {
                 repeatMode = Player.REPEAT_MODE_ONE
                 volume = 0f
                 addListener(object : Player.Listener {
