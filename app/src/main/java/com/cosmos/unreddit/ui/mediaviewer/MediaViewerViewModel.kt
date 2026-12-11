@@ -70,6 +70,12 @@ class MediaViewerViewModel
     val isVideoMuted: Flow<Boolean>
         get() = preferencesRepository.getMuteVideo(false)
 
+    val isAutoRotateImage: Flow<Boolean>
+        get() = preferencesRepository.getAutoRotateImage()
+
+    val isAutoRotateVideo: Flow<Boolean>
+        get() = preferencesRepository.getAutoRotateVideo()
+
     var hideControls: Boolean = false
 
     init {
@@ -98,21 +104,26 @@ class MediaViewerViewModel
                 setMedia(GalleryMedia.singleton(Type.IMAGE, link))
                 resolveFullSizeImage(link, permalink)
             }
+
             MediaType.IMGUR_LINK -> {
                 val id = LinkUtil.getImageIdFromImgurLink(link)
                 setMedia(GalleryMedia.singleton(Type.IMAGE, LinkUtil.getUrlFromImgurId(id)))
             }
+
             MediaType.IMGUR_GIF -> {
                 setMedia(GalleryMedia.singleton(Type.VIDEO, LinkUtil.getImgurVideo(link)))
             }
+
             MediaType.REDDIT_GIF, MediaType.IMGUR_VIDEO, MediaType.VIDEO -> {
                 setMedia(GalleryMedia.singleton(Type.VIDEO, link))
             }
+
             MediaType.REDDIT_VIDEO -> {
                 setMedia(
                     GalleryMedia.singleton(Type.VIDEO, link, LinkUtil.getRedditSoundTrack(link))
                 )
             }
+
             MediaType.GFYCAT -> {
                 val id = LinkUtil.getGfycatId(link)
 
@@ -130,6 +141,7 @@ class MediaViewerViewModel
                         setMedia(it)
                     }
             }
+
             MediaType.REDGIFS -> {
                 val id = LinkUtil.getGfycatId(link)
 
@@ -147,6 +159,7 @@ class MediaViewerViewModel
                         setMedia(it)
                     }
             }
+
             MediaType.STREAMABLE -> {
                 val shortcode = LinkUtil.getStreamableShortcode(link)
                 streamableRepository.getVideo(shortcode).onStart {
@@ -159,6 +172,7 @@ class MediaViewerViewModel
                     setMedia(it)
                 }
             }
+
             MediaType.IMGUR_ALBUM, MediaType.IMGUR_GALLERY -> {
                 val albumId = LinkUtil.getAlbumIdFromImgurLink(link)
                 imgurRepository.getAlbum(albumId)
@@ -188,6 +202,7 @@ class MediaViewerViewModel
                         setMedia(it)
                     }
             }
+
             MediaType.REDDIT_GALLERY -> {
                 val postPermalink = if (LinkUtil.isRedlibUrl(link, redlibBaseUrl)) {
                     permalink?.takeIf { it.isNotBlank() }
@@ -205,6 +220,7 @@ class MediaViewerViewModel
                     setMedia(it)
                 }
             }
+
             else -> {
                 _media.value = Resource.Error()
             }

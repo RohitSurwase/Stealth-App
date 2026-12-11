@@ -24,6 +24,7 @@ import com.google.android.exoplayer2.SimpleExoPlayer
 import com.google.android.exoplayer2.Tracks
 import com.google.android.exoplayer2.source.MergingMediaSource
 import com.google.android.exoplayer2.upstream.HttpDataSource
+import com.google.android.exoplayer2.video.VideoSize
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import java.net.HttpURLConnection
@@ -36,6 +37,8 @@ class MediaViewerAdapter(
     private val hasAudio: (Boolean) -> Unit,
     private val onRetry: () -> Unit,
     private val onRedlibChallenge: (String) -> Unit,
+    private val onImageOrientationChanged: (Int, Boolean?) -> Unit,
+    private val onVideoOrientationChanged: (Int, Boolean?) -> Unit,
     okHttpClient: OkHttpClient
 ) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {
 
@@ -57,9 +60,11 @@ class MediaViewerAdapter(
             GalleryMedia.Type.IMAGE.value -> ImageViewHolder(
                 ItemImageBinding.inflate(inflater, parent, false)
             )
+
             GalleryMedia.Type.VIDEO.value -> VideoViewHolder(
                 ItemVideoBinding.inflate(inflater, parent, false)
             )
+
             else -> throw IllegalArgumentException("Unknown type $viewType")
         }
     }
@@ -115,7 +120,8 @@ class MediaViewerAdapter(
     }
 
     @SuppressLint("ClickableViewAccessibility")
-    inner class ImageViewHolder(        private val binding: ItemImageBinding
+    inner class ImageViewHolder(
+        private val binding: ItemImageBinding
     ) : RecyclerView.ViewHolder(binding.root), View.OnTouchListener {
 
         init {
@@ -156,10 +162,21 @@ class MediaViewerAdapter(
                             infoRetry.show()
                         }
                     },
-                    onSuccess = { _, _ ->
+                    onSuccess = { _, result ->
                         binding.run {
                             loadingCradle.isVisible = false
                             showControls.invoke(true)
+                        }
+                        val drawable = result.drawable
+                        if (drawable.intrinsicWidth > 0 && drawable.intrinsicHeight > 0) {
+                            onImageOrientationChanged(
+                                bindingAdapterPosition,
+                                when {
+                                    drawable.intrinsicWidth > drawable.intrinsicHeight -> true
+                                    drawable.intrinsicWidth < drawable.intrinsicHeight -> false
+                                    else -> null
+                                }
+                            )
                         }
                     }
                 )
@@ -180,11 +197,13 @@ class MediaViewerAdapter(
                         // Disable touch on view
                         false
                     }
+
                     MotionEvent.ACTION_UP -> {
                         // Allow RecyclerView to intercept touch events.
                         binding.image.parent.requestDisallowInterceptTouchEvent(false)
                         true
                     }
+
                     else -> true
                 }
             } else {
@@ -235,6 +254,31 @@ class MediaViewerAdapter(
                 .setMediaSourceFactory(factory)
                 .build()
 
+            player.addListener(object : Player.Listener {
+                override fun onVideoSizeChanged(videoSize: VideoSize) {
+                    if (videoSize.width <= 0 || videoSize.height <= 0) return
+
+                    val aspectRatio = videoSize.width * videoSize.pixelWidthHeightRatio /
+                            videoSize.height
+                    val displayRatio = if (
+                        videoSize.unappliedRotationDegrees == 90 ||
+                        videoSize.unappliedRotationDegrees == 270
+                    ) {
+                        1f / aspectRatio
+                    } else {
+                        aspectRatio
+                    }
+                    onVideoOrientationChanged(
+                        bindingAdapterPosition,
+                        when {
+                            displayRatio > 1f -> true
+                            displayRatio < 1f -> false
+                            else -> null
+                        }
+                    )
+                }
+            })
+
             val videoItem = exoPlayerHelper.getMediaItem(video.url)
 
             if (video.sound != null) {
@@ -247,7 +291,11 @@ class MediaViewerAdapter(
                 // Add special listener for Reddit videos with audio
                 player.addListener(object : Player.Listener {
                     override fun onPlayerError(error: PlaybackException) {
-                        Log.e(TAG, "onPlayerError (merged). url=$currentUrl sound=$currentSound code=${error.errorCode} msg=${error.message}", error)
+                        Log.e(
+                            TAG,
+                            "onPlayerError (merged). url=$currentUrl sound=$currentSound code=${error.errorCode} msg=${error.message}",
+                            error
+                        )
                         if (isErrorFromAudio(error)) {
                             // Retry without audio if an error is thrown
                             Log.d(TAG, "Audio-track error detected; retrying without audio")
@@ -297,7 +345,12 @@ class MediaViewerAdapter(
             if (error.errorCode == PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS) {
                 val cause = error.cause as? HttpDataSource.InvalidResponseCodeException
                 cause?.dataSpec?.key?.let { link ->
-                    Log.d(TAG, "IO_BAD_HTTP_STATUS link=$link responseCode=${cause.responseCode} isRedditSound=${LinkUtil.isRedditSoundTrack(link)}")
+                    Log.d(
+                        TAG,
+                        "IO_BAD_HTTP_STATUS link=$link responseCode=${cause.responseCode} isRedditSound=${
+                            LinkUtil.isRedditSoundTrack(link)
+                        }"
+                    )
                     return (cause.responseCode == HttpURLConnection.HTTP_FORBIDDEN ||
                             cause.responseCode == HttpURLConnection.HTTP_NOT_FOUND) &&
                             LinkUtil.isRedditSoundTrack(link)
@@ -358,7 +411,8 @@ class MediaViewerAdapter(
             val httpUrl = cause?.dataSpec?.uri?.toString()?.toHttpUrlOrNull()
             if (cause == null || httpUrl == null) return
             if (cause.responseCode != HttpURLConnection.HTTP_FORBIDDEN &&
-                cause.responseCode != 429) return
+                cause.responseCode != 429
+            ) return
             if (!httpUrl.host.contains("redlib", ignoreCase = true)) return
             if (pendingChallengeRetry != null) return
             Log.d(TAG, "redlib HLS blocked by bot challenge; launching verification for ${httpUrl.host}")

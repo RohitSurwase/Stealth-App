@@ -95,8 +95,6 @@ fun View.applyWindowInsets(
                 right = paddingRight,
                 bottom = paddingBottom
             )
-
-            clearWindowInsetsListener()
         }
 
         windowInsets
@@ -113,18 +111,22 @@ fun View.applyMarginWindowInsets(
     right: Boolean = true,
     bottom: Boolean = true
 ) {
+    val initialMargins = layoutParams as ViewGroup.MarginLayoutParams
+    val initialLeftMargin = initialMargins.leftMargin
+    val initialTopMargin = initialMargins.topMargin
+    val initialRightMargin = initialMargins.rightMargin
+    val initialBottomMargin = initialMargins.bottomMargin
+
     ViewCompat.setOnApplyWindowInsetsListener(this) { view, windowInsets ->
         val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
 
         view.run {
             updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                if (left) leftMargin += insets.left
-                if (top) topMargin += insets.top
-                if (right) rightMargin += insets.right
-                if (bottom) bottomMargin += insets.bottom
+                if (left) leftMargin = initialLeftMargin + insets.left
+                if (top) topMargin = initialTopMargin + insets.top
+                if (right) rightMargin = initialRightMargin + insets.right
+                if (bottom) bottomMargin = initialBottomMargin + insets.bottom
             }
-
-            clearWindowInsetsListener()
         }
 
         windowInsets

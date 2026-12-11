@@ -38,7 +38,6 @@ import com.cosmos.unreddit.util.extension.addLoadStateListener
 import com.cosmos.unreddit.util.extension.applyWindowInsets
 import com.cosmos.unreddit.util.extension.betterSmoothScrollToPosition
 import com.cosmos.unreddit.util.extension.clearSortingListener
-import com.cosmos.unreddit.util.extension.clearWindowInsetsListener
 import com.cosmos.unreddit.util.extension.launchRepeat
 import com.cosmos.unreddit.util.extension.loadSubredditIcon
 import com.cosmos.unreddit.util.extension.onRefreshFromNetwork
@@ -112,7 +111,7 @@ class SubredditFragment : BaseFragment(), PopupMenu.OnMenuItemClickListener,
     }
 
     override fun applyInsets(view: View) {
-        ViewCompat.setOnApplyWindowInsetsListener(view) { rootView, windowInsets ->
+        ViewCompat.setOnApplyWindowInsetsListener(view) { _, windowInsets ->
             val insets = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars())
 
             binding.subredditAbout.subredditName.run {
@@ -123,8 +122,6 @@ class SubredditFragment : BaseFragment(), PopupMenu.OnMenuItemClickListener,
                     paddingBottom
                 )
             }
-
-            rootView.clearWindowInsetsListener()
 
             windowInsets
         }
@@ -302,10 +299,12 @@ class SubredditFragment : BaseFragment(), PopupMenu.OnMenuItemClickListener,
                 viewModel.isSubredditReachable = false
                 showUnauthorizedDialog()
             }
+
             404 -> {
                 viewModel.isSubredditReachable = false
                 showNotFoundDialog()
             }
+
             else -> showRetryBar()
         }
     }

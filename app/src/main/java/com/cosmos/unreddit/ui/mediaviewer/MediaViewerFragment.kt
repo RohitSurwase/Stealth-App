@@ -1,6 +1,7 @@
 package com.cosmos.unreddit.ui.mediaviewer
 
 import android.Manifest
+import android.content.pm.ActivityInfo
 import android.os.Build
 import android.util.Log
 import android.os.Bundle
@@ -33,7 +34,6 @@ import com.cosmos.unreddit.databinding.FragmentMediaViewerBinding
 import com.cosmos.unreddit.ui.common.FullscreenBottomSheetFragment
 import com.cosmos.unreddit.ui.redditsource.RedlibVerificationActivity
 import com.cosmos.unreddit.util.extension.betterSmoothScrollToPosition
-import com.cosmos.unreddit.util.extension.clearWindowInsetsListener
 import com.cosmos.unreddit.util.extension.getRecyclerView
 import com.cosmos.unreddit.util.extension.isPermissionGranted
 import com.cosmos.unreddit.util.extension.launchRepeat
@@ -61,6 +61,11 @@ class MediaViewerFragment : FullscreenBottomSheetFragment() {
 
     // Flag to check if fragment was open from FragmentManager or Navigation
     private var isLegacyNavigation: Boolean = false
+
+    private var originalRequestedOrientation: Int? = null
+    private var autoRotateImageEnabled: Boolean = false
+    private var autoRotateVideoEnabled: Boolean = true
+    private val mediaLandscapeByPage: MutableMap<Int, Boolean?> = mutableMapOf()
 
     private lateinit var mediaAdapter: MediaViewerAdapter
     private lateinit var thumbnailAdapter: MediaViewerThumbnailAdapter
@@ -104,6 +109,10 @@ class MediaViewerFragment : FullscreenBottomSheetFragment() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (savedInstanceState?.containsKey(KEY_ORIGINAL_REQUESTED_ORIENTATION) == true) {
+            originalRequestedOrientation =
+                savedInstanceState.getInt(KEY_ORIGINAL_REQUESTED_ORIENTATION)
+        }
         handleArguments()
     }
 
@@ -135,27 +144,32 @@ class MediaViewerFragment : FullscreenBottomSheetFragment() {
     }
 
     private fun applyInsets() {
-        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { rootView, windowInsets ->
-            windowInsets.displayCutout?.let { cutout ->
-                binding.run {
-                    infoRetry.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                        topMargin += cutout.safeInsetTop
-                    }
+        val infoRetryTopMargin =
+            (binding.infoRetry.layoutParams as ViewGroup.MarginLayoutParams).topMargin
+        val controlsTopMargin =
+            (binding.controls.layoutParams as ViewGroup.MarginLayoutParams).topMargin
+        val pageCounterTopMargin =
+            (binding.pageCounter.layoutParams as ViewGroup.MarginLayoutParams).topMargin
 
-                    controls.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                        topMargin += cutout.safeInsetTop
-                    }
+        ViewCompat.setOnApplyWindowInsetsListener(binding.root) { _, windowInsets ->
+            val cutoutTop = windowInsets.displayCutout?.safeInsetTop ?: 0
+            binding.run {
+                infoRetry.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                    topMargin = infoRetryTopMargin + cutoutTop
+                }
 
-                    pageCounter.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                        topMargin += cutout.safeInsetTop
-                    }
+                controls.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                    topMargin = controlsTopMargin + cutoutTop
+                }
+
+                pageCounter.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                    topMargin = pageCounterTopMargin + cutoutTop
                 }
             }
 
-            rootView.clearWindowInsetsListener()
-
             windowInsets
         }
+        ViewCompat.requestApplyInsets(binding.root)
     }
 
     private fun bindViewModel() {
@@ -178,6 +192,20 @@ class MediaViewerFragment : FullscreenBottomSheetFragment() {
                     binding.listThumbnails.betterSmoothScrollToPosition(it)
                     thumbnailAdapter.selectItem(it)
                     binding.textPageCurrent.text = it.plus(1).toString()
+                }
+            }
+
+            launch {
+                viewerViewModel.isAutoRotateImage.collect { enabled ->
+                    autoRotateImageEnabled = enabled
+                    updateMediaOrientation()
+                }
+            }
+
+            launch {
+                viewerViewModel.isAutoRotateVideo.collect { enabled ->
+                    autoRotateVideoEnabled = enabled
+                    updateMediaOrientation()
                 }
             }
         }
@@ -215,6 +243,8 @@ class MediaViewerFragment : FullscreenBottomSheetFragment() {
                     RedlibVerificationActivity.intent(requireContext(), instance)
                 )
             },
+            onImageOrientationChanged = ::setMediaOrientation,
+            onVideoOrientationChanged = ::setMediaOrientation,
             okHttpClient = teditOkHttpClient
         )
 
@@ -231,6 +261,7 @@ class MediaViewerFragment : FullscreenBottomSheetFragment() {
                 override fun onPageSelected(position: Int) {
                     super.onPageSelected(position)
                     viewerViewModel.setSelectedPage(position)
+                    updateMediaOrientation()
                 }
             })
         }
@@ -271,7 +302,9 @@ class MediaViewerFragment : FullscreenBottomSheetFragment() {
             thumbnailAdapter.submitData(media)
             binding.textPageCount.text = media.size.toString()
         }
+        mediaLandscapeByPage.clear()
         mediaAdapter.submitData(media)
+        updateMediaOrientation()
     }
 
     private fun muteAudio(shouldMute: Boolean) {
@@ -304,6 +337,7 @@ class MediaViewerFragment : FullscreenBottomSheetFragment() {
             isPermissionGranted(Manifest.permission.WRITE_EXTERNAL_STORAGE) -> {
                 downloadMedia()
             }
+
             shouldShowRequestPermissionRationale(Manifest.permission.WRITE_EXTERNAL_STORAGE) -> {
                 Snackbar.make(
                     binding.root,
@@ -314,6 +348,7 @@ class MediaViewerFragment : FullscreenBottomSheetFragment() {
                         .launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
                 }.show()
             }
+
             else -> {
                 requestStoragePermissionLauncher.launch(Manifest.permission.WRITE_EXTERNAL_STORAGE)
             }
@@ -427,6 +462,54 @@ class MediaViewerFragment : FullscreenBottomSheetFragment() {
         }
     }
 
+    private fun setMediaOrientation(position: Int, isLandscape: Boolean?) {
+        if (position == RecyclerView.NO_POSITION) return
+        mediaLandscapeByPage[position] = isLandscape
+        if (position == binding.viewPager.currentItem) {
+            updateMediaOrientation()
+        }
+    }
+
+    private fun updateMediaOrientation() {
+        val hostActivity = activity ?: return
+        val currentPosition = binding.viewPager.currentItem
+        val isLandscape = mediaLandscapeByPage[currentPosition]
+        val autoRotateEnabled = when (mediaAdapter.getItem(currentPosition)?.type) {
+            GalleryMedia.Type.IMAGE -> autoRotateImageEnabled
+            GalleryMedia.Type.VIDEO -> autoRotateVideoEnabled
+            else -> false
+        }
+        if (autoRotateEnabled && mediaAdapter.itemCount == 1 && isLandscape == true) {
+            if (originalRequestedOrientation == null) {
+                originalRequestedOrientation = hostActivity.requestedOrientation
+            }
+            hostActivity.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
+        } else {
+            restoreRequestedOrientation(hostActivity)
+        }
+    }
+
+    private fun restoreRequestedOrientation(hostActivity: android.app.Activity = requireActivity()) {
+        val requestedOrientation = originalRequestedOrientation ?: return
+        hostActivity.requestedOrientation = requestedOrientation
+        originalRequestedOrientation = null
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        originalRequestedOrientation?.let {
+            outState.putInt(KEY_ORIGINAL_REQUESTED_ORIENTATION, it)
+        }
+        super.onSaveInstanceState(outState)
+    }
+
+    override fun onDestroy() {
+        val hostActivity = activity
+        if (hostActivity != null && !hostActivity.isChangingConfigurations) {
+            restoreRequestedOrientation(hostActivity)
+        }
+        super.onDestroy()
+    }
+
     override fun getTheme(): Int {
         return R.style.ThemeOverlay_App_BottomSheetDialog_MediaViewer
     }
@@ -445,6 +528,8 @@ class MediaViewerFragment : FullscreenBottomSheetFragment() {
         private const val BUNDLE_KEY_LINK = "BUNDLE_KEY_LINK"
         private const val BUNDLE_KEY_TYPE = "BUNDLE_KEY_TYPE"
         private const val BUNDLE_KEY_PERMALINK = "BUNDLE_KEY_PERMALINK"
+        private const val KEY_ORIGINAL_REQUESTED_ORIENTATION =
+            "KEY_ORIGINAL_REQUESTED_ORIENTATION"
 
         fun newInstance(images: List<GalleryMedia>) = MediaViewerFragment().apply {
             arguments = bundleOf(
