@@ -80,7 +80,9 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toBottomOf="@id/user_header"
             app:layout_constraintBottom_toTopOf="@id/user_comment_karma_label"
-            app:layout_constraintVertical_chainStyle="packed"/>
+            app:layout_constraintVertical_chainStyle="packed">
+            <PropertySet app:visibilityMode="ignore" />
+        </Constraint>
         <Constraint
             android:id="@id/user_cake_day"
             android:layout_width="wrap_content"
@@ -106,7 +108,9 @@
             app:layout_constraintStart_toStartOf="@id/user_comment_karma"
             app:layout_constraintEnd_toEndOf="@id/user_comment_karma"
             app:layout_constraintTop_toBottomOf="@id/user_comment_karma"
-            app:layout_constraintBottom_toBottomOf="@id/user_metrics_header" />
+            app:layout_constraintBottom_toBottomOf="@id/user_metrics_header">
+            <PropertySet app:visibilityMode="ignore" />
+        </Constraint>
         <Constraint
             android:id="@id/user_cake_day_label"
             android:layout_width="wrap_content"
@@ -195,7 +199,9 @@
             app:layout_constraintVertical_chainStyle="packed"
             android:scaleX="0.0"
             android:scaleY="0.0"
-            android:alpha="0"/>
+            android:alpha="0">
+            <PropertySet app:visibilityMode="ignore" />
+        </Constraint>
         <Constraint
             android:id="@id/user_cake_day"
             android:layout_width="wrap_content"
@@ -229,7 +235,9 @@
             app:layout_constraintBottom_toBottomOf="@id/user_metrics_header"
             android:scaleX="0.0"
             android:scaleY="0.0"
-            android:alpha="0"/>
+            android:alpha="0">
+            <PropertySet app:visibilityMode="ignore" />
+        </Constraint>
         <Constraint
             android:id="@id/user_cake_day_label"
             android:layout_width="wrap_content"

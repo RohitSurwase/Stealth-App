@@ -140,7 +140,8 @@ abstract class RedlibScraper<Result>(
             "MMM dd yyyy, HH:mm:ss z",
             "MMM dd yyyy, HH:mm:ss",
             "MMM d yyyy",
-            "MMM dd yyyy"
+            "MMM dd yyyy",
+            "MMM d ''yy"
         )
 
         private val SCORE_REGEX = Regex("-?[\\d,]+")
