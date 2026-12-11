@@ -123,6 +123,37 @@ class RedlibScraperTest {
         }
 
     @Test
+    fun `post body inline image and video URLs are absolute`() = runBlocking {
+        val html = """
+            <div class="post highlighted">
+                <p class="post_header"><a class="post_subreddit" href="/r/some-subreddit">r/some-subreddit</a></p>
+                <h1 class="post_title">Post With Video In Content</h1>
+                <div class="post_body">
+                    <div class="md">
+                        <p>Text before media</p>
+                        <figure><a href="/img/image.png"><img src="/img/image.png" loading="lazy"></a></figure>
+                        <p>More text</p>
+                        <figure><a href="/videos/video.mp4"><video src="/videos/video.mp4"></video></a></figure>
+                        <p>Even more text</p>
+                        <figure><a href="/videos/video.mp4"><video><source src="/videos/video.mp4"></video></a></figure>
+                    </div>
+                </div>
+                <div class="post_footer"><a href="/r/some-subreddit/comments/example/title/">permalink</a></div>
+            </div>
+        """.trimIndent()
+
+        val post = (RedlibPostScraper(Dispatchers.Unconfined, baseUrl)
+            .scrap(html).data.children.single() as PostChild).data
+        val bodyHtml = post.selfTextHtml.orEmpty()
+
+        assertTrue(bodyHtml.contains("href=\"https://redlib.example/img/image.png\""))
+        assertTrue(bodyHtml.contains("src=\"https://redlib.example/img/image.png\""))
+        assertTrue(bodyHtml.contains("href=\"https://redlib.example/videos/video.mp4\""))
+        assertTrue(bodyHtml.contains("src=\"https://redlib.example/videos/video.mp4\""))
+        assertTrue(bodyHtml.contains("<source src=\"https://redlib.example/videos/video.mp4\">"))
+    }
+
+    @Test
     fun `gallery thumbnail in listing is classified as gallery and detail images are parsed`() = runBlocking {
         val listingHtml = HEADER +
             "<div id=\"posts\"><div class=\"post\" id=\"gallery1\">" +

@@ -56,7 +56,7 @@ class RedlibUserCommentScraper(
             ?.removePrefix("r/")
             ?: permalink.substringAfter("/r/").substringBefore("/")
 
-        val bodyHtml = selectFirst(".comment_body")?.outerHtml().orEmpty()
+        val bodyHtml = selectFirst(".comment_body")?.toAbsoluteUrlHtml().orEmpty()
 
         val data = CommentData(
             totalAwards = 0,

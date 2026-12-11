@@ -36,8 +36,8 @@ class RedlibSubredditScraper(
             ?.toScore()
 
         val description = document.selectFirst("#sub_description")?.text()
-        val descriptionHtml = document.selectFirst("#sidebar_contents")?.outerHtml()
-            ?: document.selectFirst("#sub_description")?.outerHtml()
+        val descriptionHtml = document.selectFirst("#sidebar_contents")?.toAbsoluteUrlHtml()
+            ?: document.selectFirst("#sub_description")?.toAbsoluteUrlHtml()
 
         val data = AboutData(
             wikiEnabled = null,

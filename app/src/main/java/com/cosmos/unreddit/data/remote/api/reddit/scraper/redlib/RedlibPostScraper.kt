@@ -188,7 +188,7 @@ class RedlibPostScraper(
             null
         }
 
-        val selfTextHtml = selectFirst("div.post_body")?.outerHtml()
+        val selfTextHtml = selectFirst("div.post_body")?.toAbsoluteUrlHtml()
 
         val distinguished = when {
             authorElement == null -> null

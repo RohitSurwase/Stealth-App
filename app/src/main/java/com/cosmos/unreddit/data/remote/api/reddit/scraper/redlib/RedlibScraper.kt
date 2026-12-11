@@ -31,6 +31,17 @@ abstract class RedlibScraper<Result>(
         return attr(attribute).toAbsoluteUrl()
     }
 
+    protected fun Element.toAbsoluteUrlHtml(): String {
+        val body = clone()
+        body.select("[href]").forEach { link ->
+            link.attr("href", link.absoluteUrl())
+        }
+        body.select("img[src], video[src], video source[src]").forEach { media ->
+            media.attr("src", media.absoluteUrl("src"))
+        }
+        return body.outerHtml()
+    }
+
     protected fun Element.timestamp(): Long {
         return parseTimestamp(attr("title").ifBlank { text() })
     }
