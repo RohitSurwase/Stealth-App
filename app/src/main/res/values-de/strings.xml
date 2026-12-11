@@ -68,6 +68,7 @@
 
     <string name="user_post_karma">Beitragswertung</string>
     <string name="user_comment_karma">Kommentarwertung</string>
+    <string name="user_karma">Karma</string>
     <string name="user_cake_day">Kuchentag</string>
 
     <string name="flair_nsfw">NSFW</string>

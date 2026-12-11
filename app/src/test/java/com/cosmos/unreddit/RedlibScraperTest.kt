@@ -1,15 +1,18 @@
 package com.cosmos.unreddit
 
+import com.cosmos.unreddit.data.local.mapper.UserMapper2
+import com.cosmos.unreddit.data.model.PostType
 import com.cosmos.unreddit.data.remote.api.reddit.model.AboutChild
+import com.cosmos.unreddit.data.remote.api.reddit.model.AboutUserChild
 import com.cosmos.unreddit.data.remote.api.reddit.model.CommentChild
 import com.cosmos.unreddit.data.remote.api.reddit.model.CommentData
 import com.cosmos.unreddit.data.remote.api.reddit.model.Listing
 import com.cosmos.unreddit.data.remote.api.reddit.model.PostChild
-import com.cosmos.unreddit.data.model.PostType
 import com.cosmos.unreddit.data.remote.api.reddit.scraper.redlib.RedlibCommentScraper
 import com.cosmos.unreddit.data.remote.api.reddit.scraper.redlib.RedlibPostScraper
 import com.cosmos.unreddit.data.remote.api.reddit.scraper.redlib.RedlibSubredditScraper
 import com.cosmos.unreddit.data.remote.api.reddit.scraper.redlib.RedlibSubredditSearchScraper
+import com.cosmos.unreddit.data.remote.api.reddit.scraper.redlib.RedlibUserScraper
 import com.cosmos.unreddit.data.remote.api.reddit.scraper.redlib.RedlibBlockedException
 import com.cosmos.unreddit.data.remote.api.reddit.scraper.redlib.RedlibChallenge
 import com.cosmos.unreddit.data.remote.api.reddit.scraper.redlib.RedlibUserCommentScraper
@@ -21,6 +24,9 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 class RedlibScraperTest {
 
@@ -283,6 +289,25 @@ class RedlibScraperTest {
     }
 
     @Test
+    fun `user profile karma and cake day are parsed`() = runBlocking {
+        val child = RedlibUserScraper(Dispatchers.Unconfined, baseUrl)
+            .scrap(USER_PROFILE) as AboutUserChild
+
+        assertEquals("someUser", child.data.name)
+        assertEquals(3_871_147, child.data.totalKarma)
+        assertEquals(3_871_147, child.data.linkKarma)
+        assertEquals(-1, child.data.commentKarma)
+        val user = UserMapper2(Dispatchers.Unconfined).dataToEntity(child.data)
+        assertEquals(3_871_147, user.postKarma)
+        assertEquals(-1, user.commentKarma)
+        assertEquals(
+            "2020-07-25",
+            SimpleDateFormat("yyyy-MM-dd", Locale.US)
+                .format(Date(child.data.created * 1_000))
+        )
+    }
+
+    @Test
     fun `user comments are parsed`() = runBlocking {
         val listing = RedlibUserCommentScraper(Dispatchers.Unconfined, baseUrl, "someone").scrap(USER)
         val comment = listing.data.children.first() as CommentChild
@@ -291,6 +316,7 @@ class RedlibScraperTest {
         assertEquals("Some thread", data.linkTitle)
         assertEquals("pics", data.subreddit)
         assertEquals("t1_c9", data.name)
+        assertTrue(data.bodyHtml.contains("user comment"))
     }
 
     @Test
@@ -481,6 +507,15 @@ class RedlibScraperTest {
             "<p class=\"search_subreddit_description\">Pictures</p></div></a>" +
             "</div>" + FOOTER
 
+        private const val USER_PROFILE = HEADER +
+            "<div class=\"panel\" id=\"user\">" +
+            "<img loading=\"lazy\" id=\"user_icon\" src=\"/style/profile.png\" alt=\"User icon\">" +
+            "<h1 id=\"user_title\"></h1><p id=\"user_name\">u/someUser</p>" +
+            "<div id=\"user_description\">Profile description</div>" +
+            "<div id=\"user_details\"><label>Karma</label><label>Created</label>" +
+            "<div>3871147</div><div>Jul 25 '20</div></div>" +
+            "</div>" + FOOTER
+
         private const val USER = HEADER +
             "<div id=\"posts\">" +
             "<div class=\"comment user-comment\">" +
@@ -489,7 +524,7 @@ class RedlibScraperTest {
             "<a class=\"comment_link\" href=\"/r/pics/comments/abc123/a_title/c9/#c9\" title=\"Some thread\">Some thread</a>" +
             "<span class=\"created-in\">in</span><a class=\"comment_subreddit\" href=\"/r/pics\">r/pics</a>" +
             "<span class=\"created\" title=\"Nov 11 2026, 06:33:12 UTC\">5h ago</span>" +
-            "</summary><p class=\"comment_body\">user comment</p></details></div>" +
+            "</summary><p class=\"comment_body\"></p><div class=\"md\"><p>user comment</p></div><p></p></details></div>" +
             "</div>" + FOOTER
     }
 }

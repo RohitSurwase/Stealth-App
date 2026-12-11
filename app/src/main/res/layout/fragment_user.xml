@@ -5,6 +5,8 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <data>
+        <import type="android.view.View" />
+
         <variable
             name="user"
             type="com.cosmos.unreddit.data.model.User" />
@@ -134,6 +136,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@{user.getCommentKarmaCount()}"
+            android:visibility="@{user.commentKarma &lt; 0 ? View.GONE : View.VISIBLE}"
             android:textColor="@null"
             android:textAppearance="@style/TextAppearanceUserMetrics"
             tools:text="950"/>
@@ -151,7 +154,7 @@
             android:id="@+id/user_link_karma_label"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:text="@string/user_post_karma"
+            android:text="@{user.commentKarma &lt; 0 ? @string/user_karma : @string/user_post_karma}"
             android:textColor="@null"
             android:textAppearance="@style/TextAppearanceUserMetricsLabel"/>
 
@@ -160,6 +163,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/user_comment_karma"
+            android:visibility="@{user.commentKarma &lt; 0 ? View.GONE : View.VISIBLE}"
             android:textColor="@null"
             android:textAppearance="@style/TextAppearanceUserMetricsLabel"/>
 

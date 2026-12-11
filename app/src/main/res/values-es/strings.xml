@@ -56,6 +56,7 @@
      <string name="subreddit_active_users">En línea</string>
      <string name="user_post_karma">Karma del Post</string>
      <string name="user_comment_karma">Karma del comentario</string>
+     <string name="user_karma">Karma</string>
      <string name="user_cake_day">Cake Day</string>
      <string name="flair_nsfw">NSFW</string>
      <string name="flair_spoiler">Spoiler</string>

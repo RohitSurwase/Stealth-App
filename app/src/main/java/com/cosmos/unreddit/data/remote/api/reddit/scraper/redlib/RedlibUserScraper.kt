@@ -35,12 +35,12 @@ class RedlibUserScraper(
             subreddit = null,
             id = null,
             iconImg = icon,
-            linkKarma = 0,
+            linkKarma = karma,
             totalKarma = karma,
             name = name,
             created = parseTimestamp(createdText),
             snoovatarImg = null,
-            commentKarma = 0
+            commentKarma = -1
         )
 
         return AboutUserChild(data)
