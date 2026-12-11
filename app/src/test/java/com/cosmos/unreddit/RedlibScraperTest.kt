@@ -291,6 +291,7 @@ class RedlibScraperTest {
         assertEquals("Some thread", data.linkTitle)
         assertEquals("pics", data.subreddit)
         assertEquals("t1_c9", data.name)
+        assertTrue(data.bodyHtml.contains("user comment"))
     }
 
     @Test
@@ -489,7 +490,7 @@ class RedlibScraperTest {
             "<a class=\"comment_link\" href=\"/r/pics/comments/abc123/a_title/c9/#c9\" title=\"Some thread\">Some thread</a>" +
             "<span class=\"created-in\">in</span><a class=\"comment_subreddit\" href=\"/r/pics\">r/pics</a>" +
             "<span class=\"created\" title=\"Nov 11 2026, 06:33:12 UTC\">5h ago</span>" +
-            "</summary><p class=\"comment_body\">user comment</p></details></div>" +
+            "</summary><p class=\"comment_body\"></p><div class=\"md\"><p>user comment</p></div><p></p></details></div>" +
             "</div>" + FOOTER
     }
 }
